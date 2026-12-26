@@ -35,3 +35,27 @@ class CommandLineTests(unittest.TestCase):
                     result = self.convert(*args)
                     self.assertEqual(result.returncode, 1, result.stderr)
                     self.assertNotIn(b'Traceback', result.stderr)
+
+    def test_missing_or_malformed_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / 'imsmanifest.xml'
+            manifest.write_text(
+                '<manifest xmlns="http://www.imsglobal.org/xsd/imsccv1p1/imscp_v1p1">'
+                '<resources><resource identifier="quiz" type="imsqti_xmlv1p2"/>'
+                '</resources></manifest>', encoding='utf-8'
+            )
+            quiz = root / 'quiz'
+            quiz.mkdir()
+            (quiz / 'quiz.xml').write_text('<questestinterop/>', encoding='utf-8')
+            metadata = quiz / 'assessment_meta.xml'
+            for state in ('missing', 'malformed'):
+                if state == 'malformed':
+                    metadata.write_text('<quiz>', encoding='utf-8')
+                for fmt in ('json', 'docx'):
+                    with self.subTest(state=state, fmt=fmt):
+                        output = root / f'{state}.{fmt}'
+                        result = self.convert(manifest, '-f', fmt, '-o', output)
+                        self.assertEqual(result.returncode, 1, result.stderr)
+                        self.assertNotIn(b'Traceback', result.stderr)
+                        self.assertFalse(output.exists())
