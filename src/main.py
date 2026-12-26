@@ -75,15 +75,21 @@ def main(args):
 
         elif args.format.lower() == "pdf":
             logger.error("Format not supported yet: " + args.format)
+            return 1
 
         else:
             logger.error("Unknown format: " + args.format)
+            return 1
 
     except OSError as e:
         logger.error("%s", e)
+        return 1
 
     except etree.ParseError as e:
         logger.error("XML parser error: %s", e)
+        return 1
+
+    return 0
 
 
 if __name__ == "__main__":
@@ -95,4 +101,4 @@ if __name__ == "__main__":
     parser.add_argument( "--version", action="version", help="Display version and exit.", version="%(prog)s (version {version})".format(version=__version__))
     parser.add_argument('-h', '--help', action='help', default=argparse.SUPPRESS, help='Show this help message and exit.')
     args = parser.parse_args()
-    main(args)
+    raise SystemExit(main(args))
